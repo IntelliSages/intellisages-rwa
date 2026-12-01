@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.database import get_db
-from app.imports import require_import_admin
+from app.auth import require_import_admin
 from app.schemas import StrictModel
 
 router = APIRouter(prefix="/api/v1/registry/deployments", tags=["deployment verification"])

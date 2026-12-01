@@ -72,7 +72,7 @@ This is a read-only catalogue route, not permission to expose the current unauth
 
 ## Staged registry imports and reconciliation
 
-All import administration routes require X-Registry-Admin-Token; configure the server-only REGISTRY_ADMIN_TOKEN secret before use. If it is absent, the import API returns 503 and remains disabled. Never put this token in frontend code or expose it to a browser.
+All import administration routes and every registry write route (POST and PATCH under /api/v1/registry) require X-Registry-Admin-Token; registry reads stay open; configure the server-only REGISTRY_ADMIN_TOKEN secret before use. If it is absent, the import API returns 503 and remains disabled. Never put this token in frontend code or expose it to a browser.
 
 - POST /api/v1/registry/imports stages a batch of up to 500 records. Each row carries an entity type, source namespace, source-native external ID and source payload.
 - GET /api/v1/registry/imports lists recent batches.

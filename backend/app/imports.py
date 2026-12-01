@@ -1,16 +1,15 @@
-import hmac
 import json
-import os
 from datetime import date, datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import import_schemas, models, schemas
+from app.auth import require_import_admin
 from app.database import get_db
 from app.registry import _normalize_identifier
 
@@ -20,14 +19,6 @@ ENTITY_MODELS = {"underlying": models.UnderlyingAsset, "issuer": models.Issuer, 
                  "issuer_product": models.IssuerProduct, "deployment": models.Deployment}
 CREATE_SCHEMAS = {"underlying": schemas.UnderlyingCreate, "issuer": schemas.IssuerCreate, "network": schemas.NetworkCreate,
                   "issuer_product": schemas.ProductCreate, "deployment": schemas.DeploymentCreate}
-
-
-def require_import_admin(x_registry_admin_token: str | None = Header(default=None)):
-    expected = os.getenv("REGISTRY_ADMIN_TOKEN")
-    if not expected:
-        raise HTTPException(status_code=503, detail="Registry import administration is disabled: REGISTRY_ADMIN_TOKEN is not configured.")
-    if x_registry_admin_token is None or not hmac.compare_digest(x_registry_admin_token, expected):
-        raise HTTPException(status_code=401, detail="A valid registry administrator token is required.")
 
 
 def _now():

@@ -34,7 +34,7 @@ The token-to-entity link for all of these was spot-checked on sample tokens and 
 
 1. **Issuers that are SPV-per-asset.** Tessera's terms name one Panama issuer per series (SPX, KLSH, OPAI and DTBR Tessera Issuer Inc.), and the T-SpaceX issuer changed on 1 Aug 2026. PreStocks and Anchored may follow the same pattern. The CoinGecko import creates one issuer per provider label, which does not fit. Do we model issuers per product for these, and how should the provider label be stored?
 2. **Protocols that are not issuers.** Stove Finance (172 tokens) looks like an open protocol. The registry has no issuer kind field, so the staged issuer record was rejected with a note and its tokens stay out of the registry. Current treatment stands until protocol-issued products get a modelling place.
-3. **Registry write endpoints are unauthenticated.** Only imports and deployment verification require the admin token.
+3. **Registry write endpoints** now require the admin token, like imports and deployment verification. Registry reads stay open. A test fails if any new write route is added without the guard.
 4. **GitHub Actions five-minute refresh** needs the refresh secret set in the GitHub repository settings, which only a repository admin can do.
 
 ## Issuers still held, and what each needs

@@ -8,7 +8,8 @@ from app.main import app
 from app.models import Base
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setenv("REGISTRY_ADMIN_TOKEN", "test-admin-token")
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     testing_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     Base.metadata.create_all(bind=engine)
@@ -20,6 +21,7 @@ def client():
             db.close()
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
+        test_client.headers.update({"X-Registry-Admin-Token": "test-admin-token"})
         yield test_client
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)

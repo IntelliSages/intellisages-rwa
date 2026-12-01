@@ -6,9 +6,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app import models, schemas
+from app.auth import require_import_admin
 from app.database import get_db
 
 router = APIRouter(prefix="/api/v1/registry", tags=["identity registry"])
+_ADMIN = [Depends(require_import_admin)]
 
 ENTITY_MODELS = {
     "underlying": models.UnderlyingAsset,
@@ -47,21 +49,21 @@ def _normalize_identifier(family: str, value: str) -> str:
         return value.lower()
     return value
 
-@router.post("/underlyings", response_model=schemas.UnderlyingRead, status_code=201)
+@router.post("/underlyings", response_model=schemas.UnderlyingRead, status_code=201, dependencies=_ADMIN)
 def create_underlying(payload: schemas.UnderlyingCreate, db: Session = Depends(get_db)):
     return _create(db, models.UnderlyingAsset, payload)
 @router.get("/underlyings", response_model=list[schemas.UnderlyingRead])
 def list_underlyings(db: Session = Depends(get_db)):
     return _list(db, models.UnderlyingAsset)
 
-@router.post("/issuers", response_model=schemas.IssuerRead, status_code=201)
+@router.post("/issuers", response_model=schemas.IssuerRead, status_code=201, dependencies=_ADMIN)
 def create_issuer(payload: schemas.IssuerCreate, db: Session = Depends(get_db)):
     return _create(db, models.Issuer, payload)
 @router.get("/issuers", response_model=list[schemas.IssuerRead])
 def list_issuers(db: Session = Depends(get_db)):
     return _list(db, models.Issuer)
 
-@router.post("/products", response_model=schemas.ProductRead, status_code=201)
+@router.post("/products", response_model=schemas.ProductRead, status_code=201, dependencies=_ADMIN)
 def create_product(payload: schemas.ProductCreate, db: Session = Depends(get_db)):
     _require(db, models.Issuer, payload.issuer_id, "Issuer")
     _require(db, models.UnderlyingAsset, payload.underlying_id, "Underlying")
@@ -70,14 +72,14 @@ def create_product(payload: schemas.ProductCreate, db: Session = Depends(get_db)
 def list_products(db: Session = Depends(get_db)):
     return _list(db, models.IssuerProduct)
 
-@router.post("/networks", response_model=schemas.NetworkRead, status_code=201)
+@router.post("/networks", response_model=schemas.NetworkRead, status_code=201, dependencies=_ADMIN)
 def create_network(payload: schemas.NetworkCreate, db: Session = Depends(get_db)):
     return _create(db, models.Network, payload)
 @router.get("/networks", response_model=list[schemas.NetworkRead])
 def list_networks(db: Session = Depends(get_db)):
     return _list(db, models.Network)
 
-@router.post("/deployments", response_model=schemas.DeploymentRead, status_code=201)
+@router.post("/deployments", response_model=schemas.DeploymentRead, status_code=201, dependencies=_ADMIN)
 def create_deployment(payload: schemas.DeploymentCreate, db: Session = Depends(get_db)):
     _require(db, models.IssuerProduct, payload.issuer_product_id, "Issuer product")
     network = _require(db, models.Network, payload.network_id, "Network")
@@ -95,14 +97,14 @@ def create_deployment(payload: schemas.DeploymentCreate, db: Session = Depends(g
 def list_deployments(db: Session = Depends(get_db)):
     return _list(db, models.Deployment)
 
-@router.post("/venues", response_model=schemas.VenueRead, status_code=201)
+@router.post("/venues", response_model=schemas.VenueRead, status_code=201, dependencies=_ADMIN)
 def create_venue(payload: schemas.VenueCreate, db: Session = Depends(get_db)):
     return _create(db, models.Venue, payload)
 @router.get("/venues", response_model=list[schemas.VenueRead])
 def list_venues(db: Session = Depends(get_db)):
     return _list(db, models.Venue)
 
-@router.post("/perpetual-contracts", response_model=schemas.PerpetualRead, status_code=201)
+@router.post("/perpetual-contracts", response_model=schemas.PerpetualRead, status_code=201, dependencies=_ADMIN)
 def create_perpetual(payload: schemas.PerpetualCreate, db: Session = Depends(get_db)):
     _require(db, models.Venue, payload.venue_id, "Venue")
     if payload.underlying_id:
@@ -115,7 +117,7 @@ def list_perpetuals(db: Session = Depends(get_db)):
     return _list(db, models.PerpetualContract)
 
 
-@router.post("/perpetual-contract-migrations", response_model=schemas.PerpetualMigrationRead, status_code=201)
+@router.post("/perpetual-contract-migrations", response_model=schemas.PerpetualMigrationRead, status_code=201, dependencies=_ADMIN)
 def create_perpetual_migration(
     payload: schemas.PerpetualMigrationCreate, db: Session = Depends(get_db)
 ):
@@ -195,7 +197,7 @@ def list_perpetual_migrations(db: Session = Depends(get_db)):
     ).all()
 
 
-@router.post("/aliases", response_model=schemas.AliasRead, status_code=201)
+@router.post("/aliases", response_model=schemas.AliasRead, status_code=201, dependencies=_ADMIN)
 def create_alias(payload: schemas.AliasCreate, db: Session = Depends(get_db)):
     _require(db, ENTITY_MODELS[payload.entity_type], payload.entity_id, payload.entity_type)
     conditions = [
@@ -222,7 +224,7 @@ def create_alias(payload: schemas.AliasCreate, db: Session = Depends(get_db)):
 def list_aliases(db: Session = Depends(get_db)):
     return _list(db, models.ProviderAlias)
 
-@router.patch("/aliases/{alias_id}/close", response_model=schemas.AliasRead)
+@router.patch("/aliases/{alias_id}/close", response_model=schemas.AliasRead, dependencies=_ADMIN)
 def close_alias(alias_id: str, payload: schemas.AliasClose, db: Session = Depends(get_db)):
     alias = _require(db, models.ProviderAlias, alias_id, "Provider alias")
     if alias.effective_to is not None:
@@ -299,7 +301,7 @@ def get_entity(entity_type: str, entity_id: str, db: Session = Depends(get_db)):
             result[field] = getattr(entity, field)
     return result
 
-@router.post("/supply-groups", response_model=schemas.SupplyGroupRead, status_code=201)
+@router.post("/supply-groups", response_model=schemas.SupplyGroupRead, status_code=201, dependencies=_ADMIN)
 def create_supply_group(payload: schemas.SupplyGroupCreate, db: Session = Depends(get_db)):
     return _create(db, models.EconomicSupplyGroup, payload)
 
@@ -307,7 +309,7 @@ def create_supply_group(payload: schemas.SupplyGroupCreate, db: Session = Depend
 def list_supply_groups(db: Session = Depends(get_db)):
     return _list(db, models.EconomicSupplyGroup)
 
-@router.post("/supply-memberships", response_model=schemas.SupplyMembershipRead, status_code=201)
+@router.post("/supply-memberships", response_model=schemas.SupplyMembershipRead, status_code=201, dependencies=_ADMIN)
 def create_supply_membership(payload: schemas.SupplyMembershipCreate, db: Session = Depends(get_db)):
     _require(db, models.EconomicSupplyGroup, payload.group_id, "Economic supply group")
     _require(db, models.IssuerProduct, payload.issuer_product_id, "Issuer product")
@@ -329,7 +331,7 @@ def create_supply_membership(payload: schemas.SupplyMembershipCreate, db: Sessio
 def list_supply_memberships(db: Session = Depends(get_db)):
     return _list(db, models.EconomicSupplyMembership)
 
-@router.post("/classifications", response_model=schemas.ClassificationRead, status_code=201)
+@router.post("/classifications", response_model=schemas.ClassificationRead, status_code=201, dependencies=_ADMIN)
 def create_classification(payload: schemas.ClassificationCreate, db: Session = Depends(get_db)):
     target_model = {"underlying": models.UnderlyingAsset, "issuer_product": models.IssuerProduct}[payload.entity_type]
     _require(db, target_model, payload.entity_id, payload.entity_type)

@@ -20,7 +20,11 @@ SNAPSHOT_DATE = os.environ.get("SNAPSHOT_DATE", date.today().isoformat())
 
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    token = os.environ.get("REGISTRY_ADMIN_TOKEN")
+    if token:
+        headers["X-Registry-Admin-Token"] = token
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read())
 

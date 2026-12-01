@@ -49,7 +49,7 @@ Frontend tests cover:
 
 - The catalogue is only as complete as the current identity registry; it is not a full provider universe.
 - There is no provider ingestion or normalized market-observation store yet.
-- The current registry's write routes remain administrative and unauthenticated; do not expose registry mutation routes on a shared/public deployment.
+- The registry's write routes require the server-side `X-Registry-Admin-Token` (`REGISTRY_ADMIN_TOKEN`); never put that token in frontend code. Registry reads stay open.
 - Deployment evidence is not a full legal/backing review. A verified deployment flag is a registry verification state only.
 
 ## Initial implementation validation

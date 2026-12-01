@@ -36,7 +36,8 @@ def client(monkeypatch):
 
 
 def make_deployment(client):
-    post = client.post
+    def post(url, **kwargs):
+        return client.post(url, headers=ADMIN, **kwargs)
     underlying = post("/api/v1/registry/underlyings", json={
         "canonical_key": "equity:nvidia", "display_name": "NVIDIA", "asset_type": "equity"}).json()
     issuer = post("/api/v1/registry/issuers", json={
@@ -81,7 +82,7 @@ def classify_as_rwa(client, deployment):
     return client.post("/api/v1/registry/classifications", json={
         "entity_type": "issuer_product", "entity_id": deployment["issuer_product_id"],
         "classification": "rwa", "effective_from": "2026-01-01",
-        "source": "test", "evidence_ref": "test classification evidence"})
+        "source": "test", "evidence_ref": "test classification evidence"}, headers=ADMIN)
 
 
 def test_verified_deployment_satisfies_network_filter_and_facet(client):
