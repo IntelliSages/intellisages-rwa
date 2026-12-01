@@ -20,7 +20,7 @@ function catalogue(): TokenizedProductCatalogueResponse {
       instrument_form: "tokenized_equity",
       unit_description: "one token",
       representation_type: "wrapper",
-      issuer: { id: "issuer-a", legal_name: "Issuer A" },
+      issuer: { id: "issuer-a", legal_name: "Issuer A", legal_name_status: "evidenced", provider_label: null },
       underlying: { id: "underlying-nvidia", display_name: "NVIDIA", asset_type: "equity" },
       classification: {
         classification: "rwa",

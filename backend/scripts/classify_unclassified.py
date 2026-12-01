@@ -31,6 +31,7 @@ def call(method, path, body=None):
 
 classifications = call("GET", "/api/v1/registry/classifications", None)
 products = call("GET", "/api/v1/registry/products", None)
+issuers = {i["id"]: i for i in call("GET", "/api/v1/registry/issuers", None)}
 existing = [c for c in classifications if c["entity_type"] == "issuer_product"]
 rwa = sorted((c for c in existing if c["classification"] == "rwa"), key=lambda c: c["effective_from"])
 classified = {c["entity_id"] for c in existing}
@@ -50,6 +51,9 @@ def body_for(product):
     text = evidence
     if product.get("instrument_form") == "tokenized_commodity":
         text = text.replace("Tokenized security", "Tokenized commodity", 1)
+    if issuers.get(product["issuer_id"], {}).get("legal_name_status") == "unknown":
+        text = text.replace("Issuer and underlying approved with evidence.",
+                            "Underlying approved with evidence. Issuer legal name unknown: no document names the entity.", 1)
     return {
         "classification": "rwa", "effective_from": SNAPSHOT_DATE, "source": t["source"],
         "evidence_ref": text, "provider_global_included": t.get("provider_global_included"),

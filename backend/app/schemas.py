@@ -18,7 +18,17 @@ class UnderlyingRead(UnderlyingCreate):
 
 class IssuerCreate(StrictModel):
     canonical_key: str = Field(min_length=2, max_length=160, pattern=r"^[a-z0-9][a-z0-9._:-]*$")
-    legal_name: str = Field(min_length=1, max_length=240)
+    legal_name: str | None = Field(default=None, min_length=1, max_length=240)
+    legal_name_status: Literal["evidenced", "unknown"] = "evidenced"
+    provider_label: str | None = Field(default=None, min_length=1, max_length=240)
+
+    @model_validator(mode="after")
+    def legal_name_matches_status(self):
+        if self.legal_name_status == "evidenced" and not self.legal_name:
+            raise ValueError("legal_name is required unless legal_name_status is 'unknown'")
+        if self.legal_name_status == "unknown" and self.legal_name is not None:
+            raise ValueError("legal_name must be empty when legal_name_status is 'unknown'")
+        return self
 class IssuerRead(IssuerCreate):
     id: str
 
@@ -192,7 +202,9 @@ class ClassificationRead(ClassificationCreate):
 
 class CatalogueIssuerRead(BaseModel):
     id: str
-    legal_name: str
+    legal_name: str | None
+    legal_name_status: str
+    provider_label: str | None
 
 class CatalogueUnderlyingRead(BaseModel):
     id: str

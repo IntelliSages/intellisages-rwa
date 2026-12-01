@@ -24,7 +24,29 @@ class Issuer(Base):
     __tablename__ = "issuers"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     canonical_key: Mapped[str] = mapped_column(String(160), unique=True)
+    # NULL when no evidence names the legal entity. Never filled with a provider label.
+    legal_name: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    legal_name_status: Mapped[str] = mapped_column(String(20), default="evidenced", server_default="evidenced")
+    # Name the data provider lists the issuer under. Discovery data only, not a legal identity.
+    provider_label: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    __table_args__ = (
+        CheckConstraint(
+            "(legal_name_status = 'evidenced' AND legal_name IS NOT NULL) "
+            "OR (legal_name_status = 'unknown' AND legal_name IS NULL)",
+            name="ck_issuer_legal_name_status"),
+    )
+
+class IssuerIdentityEvent(Base):
+    """Append-only record of every change to an issuer's legal name or its known/unknown status."""
+    __tablename__ = "issuer_identity_events"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    issuer_id: Mapped[str] = mapped_column(ForeignKey("issuers.id"), index=True)
+    previous_legal_name: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    previous_status: Mapped[str] = mapped_column(String(20))
     legal_name: Mapped[str] = mapped_column(String(240))
+    evidence_ref: Mapped[str] = mapped_column(String(500))
+    reviewed_by: Mapped[str] = mapped_column(String(160))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 class IssuerProduct(Base):

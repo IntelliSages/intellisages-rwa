@@ -2,8 +2,8 @@
 
 Only issuers listed in EVIDENCED are touched. Everything else stays pending.
 From backend/, env loaded, API running:
-  BATCH=<id> PYTHONPATH=. python scripts/approve_issuers_evidenced.py            # preview
-  BATCH=<id> APPLY=1 PYTHONPATH=. python scripts/approve_issuers_evidenced.py    # apply
+  BATCH=<id> PYTHONPATH=. python ~/approve_issuers_evidenced.py            # preview
+  BATCH=<id> APPLY=1 PYTHONPATH=. python ~/approve_issuers_evidenced.py    # apply
 """
 import os
 import sys
@@ -42,6 +42,12 @@ EVIDENCED = {
         "legal_name": "Gold Token SA",
         "evidence_ref": "DGLD Litepaper v3 (June 2026) https://s3.eu-central-1.amazonaws.com/gtsa.s8/dgld/documents/26.6.5_DGLD-Litepaper-v3-June2026.pdf: Gold Token SA, Swiss company incorporated in Geneva, "
                         "wholly owned by MKS PAMP SA. Issuer's own documents only, no register extract or UID found. Token DGLD.",
+    },
+    "st0x-ecosystem": {
+        "legal_name": "S01 Issuer GmbH",
+        "evidence_ref": "ST0x legal notices (issuer imprint rev. 6 Oct 2025, citing EU Base Prospectus pp. 8 and 26): S01 Issuer GmbH, Kurfuerstendamm 15, 10719 Berlin, "
+                        "Amtsgericht Berlin (Charlottenburg) HRB 270925, LEI 2549007E71R1GHH0R131. Base Prospectus approved by FMA Liechtenstein 30 Mar 2026. "
+                        "Provider tokens are wtStock wrappers (ERC-4626 vaults holding S01's tStock). Wrapper deployer not separately stated.",
     },
 }
 

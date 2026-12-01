@@ -311,16 +311,22 @@ def decide_import_record(record_id: str, decision: import_schemas.ImportDecision
                 if record.entity_type == "issuer":
                     # Provider labels are discovery data, never canonical legal-name defaults.
                     # This also protects legacy staged rows that stored the label in legal_name.
-                    create_payload.pop("provider_name", None)
+                    listed_as = create_payload.pop("provider_name", None)
                     if provider_issuer_label:
                         create_payload.pop("legal_name", None)
                 if decision.canonical_payload_override:
                     create_payload.update(decision.canonical_payload_override)
+                if (record.entity_type == "issuer"
+                        and create_payload.get("legal_name_status") == "unknown"
+                        and not create_payload.get("provider_label")
+                        and isinstance(listed_as, str) and listed_as.strip()):
+                    # Keep the provider's listing name for display only. It is not a legal name.
+                    create_payload["provider_label"] = listed_as.strip()[:240]
                 clean = CREATE_SCHEMAS[record.entity_type].model_validate(create_payload)
             except ValidationError as exc:
                 raise HTTPException(status_code=422, detail={
                     "message": "Imported payload does not satisfy canonical entity requirements.",
-                    "errors": exc.errors()}) from exc
+                    "errors": exc.errors(include_context=False)}) from exc
             data = clean.model_dump()
             if record.entity_type == "issuer_product":
                 if db.get(models.Issuer, data["issuer_id"]) is None:

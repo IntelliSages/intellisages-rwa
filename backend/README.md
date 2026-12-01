@@ -137,7 +137,7 @@ python -m app.providers.coingecko_pilot stage \\
   --phase foundations --submitted-by 'operator@your-company'
 \`\`\`
 
-This creates review batches for underlying assets and distinct provider-reported issuers. CoinGecko's issuer label is stored as `provider_name`, not as the canonical `legal_name`. The raw provider row and source metadata remain preserved. Provider-name equality can surface a weak candidate against an existing legal name, but it never auto-links. A `create_new` decision must provide an independently evidenced `legal_name` through the audited `canonical_payload_override`; without it, canonical issuer creation fails validation. A reviewer may still link an existing issuer when independent evidence supports that relationship.
+This creates review batches for underlying assets and distinct provider-reported issuers. CoinGecko's issuer label is stored as `provider_name`, not as the canonical `legal_name`. The raw provider row and source metadata remain preserved. Provider-name equality can surface a weak candidate against an existing legal name, but it never auto-links. A `create_new` decision must provide an independently evidenced `legal_name` through the audited `canonical_payload_override`; without it, canonical issuer creation fails validation. A reviewer may still link an existing issuer when independent evidence supports that relationship. When no document names the legal entity, `create_new` may instead carry `{"legal_name_status": "unknown"}` in the override: the issuer is stored with no legal name and the provider label is kept as `provider_label` for display only. The catalogue shows such issuers as `<label> (issuer unknown)`. When a document later names the entity, `POST /api/v1/registry/issuers/{id}/legal-name` (admin token, `legal_name`, `evidence_ref`, `reviewed_by`) records it and sets the status to `evidenced`. The issuer id and everything attached to it stay the same, and each change is kept as an append-only event listed at `GET /api/v1/registry/issuers/{id}/identity-events`.
 
 ### 3. Stage network identities
 
@@ -232,7 +232,7 @@ python -m app.providers.coingecko_review bootstrap --reviewer 'you@example.com' 
   --batch-id <foundations-batch-id> --out underlying-decisions.json
 ```
 
-It reads `RWA_API_BASE_URL` and `REGISTRY_ADMIN_TOKEN` from the environment (or `--base-url` / `--admin-token`). The same evidence rules are enforced both client- and server-side: `link_existing` requires `evidence_ref` and `target_entity_id`; `create_new` requires `evidence_ref` (issuer `create_new` also requires a `canonical_payload_override.legal_name`); `reject` requires a `note`. No approval is accepted without an evidence reference.
+It reads `RWA_API_BASE_URL` and `REGISTRY_ADMIN_TOKEN` from the environment (or `--base-url` / `--admin-token`). The same evidence rules are enforced both client- and server-side: `link_existing` requires `evidence_ref` and `target_entity_id`; `create_new` requires `evidence_ref` (issuer `create_new` also requires a `canonical_payload_override.legal_name`, or `legal_name_status: "unknown"` when no entity is evidenced); `reject` requires a `note`. No approval is accepted without an evidence reference.
 
 A decisions file is either a bare list or an object with a `reviewer` default and a `decisions` list:
 

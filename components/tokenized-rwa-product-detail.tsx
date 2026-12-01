@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { TokenizedProductCatalogueItem } from "@/lib/catalogue-types";
+import { issuerLabel } from "@/lib/issuer-label";
 
 type ApiError = { code?: string; detail?: string };
 export function TokenizedRwaProductDetail({ productId }: { productId: string }) {
@@ -51,7 +52,7 @@ export function TokenizedRwaProductDetail({ productId }: { productId: string }) 
         <header>
           <p style={{fontSize:11,fontWeight:700,letterSpacing:1.2,color:"#64748b"}}>CANONICAL ISSUER PRODUCT</p>
           <h1 style={{fontSize:32,margin:"8px 0"}}>{product.display_name}{product.symbol ? ` · ${product.symbol}` : ""}</h1>
-          <p style={{color:"#64748b"}}>{product.underlying.display_name} · Issued by {product.issuer.legal_name}</p>
+          <p style={{color:"#64748b"}}>{product.underlying.display_name} · Issued by {issuerLabel(product.issuer)}</p>
         </header>
         <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
           {[

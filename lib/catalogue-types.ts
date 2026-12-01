@@ -1,6 +1,12 @@
 export type Availability = "available" | "partial" | "stale" | "unavailable" | "not_applicable" | "error";
 
 export interface CatalogueFacet { id: string; label: string }
+export interface CatalogueIssuer {
+  id: string;
+  legal_name: string | null;
+  legal_name_status: "evidenced" | "unknown";
+  provider_label: string | null;
+}
 export interface TokenizedProductCatalogueItem {
   id: string;
   canonical_key: string;
@@ -10,7 +16,7 @@ export interface TokenizedProductCatalogueItem {
   instrument_form: string;
   unit_description: string;
   representation_type: "independent_issuance" | "bridge" | "wrapper" | "unknown";
-  issuer: { id: string; legal_name: string };
+  issuer: CatalogueIssuer;
   underlying: { id: string; display_name: string; asset_type: string };
   classification: {
     classification: "rwa";

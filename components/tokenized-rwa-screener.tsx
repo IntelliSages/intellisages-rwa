@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { AvailabilityPill, DataProvenance, MetricUnavailable } from "@/components/data-components";
 import type { TokenizedProductCatalogueResponse, TokenizedProductCatalogueItem } from "@/lib/catalogue-types";
+import { issuerLabel } from "@/lib/issuer-label";
 import styles from "./tokenized-rwa-screener.module.css";
 
 const PAGE_SIZE = 25;
@@ -42,7 +43,7 @@ function DeploymentList({ product }: { product: TokenizedProductCatalogueItem })
   return <div className={styles.deploymentDetail}>
     <div className={styles.detailIntro}><b>Canonical product record</b><span>{product.canonical_key}</span></div>
     <div className={styles.detailGrid}>
-      <div><small>Issuer</small><b>{product.issuer.legal_name}</b><span>{product.issuer.id}</span></div>
+      <div><small>Issuer</small><b>{issuerLabel(product.issuer)}</b><span>{product.issuer.id}</span></div>
       <div><small>Underlying</small><b>{product.underlying.display_name}</b><span>{product.underlying.asset_type} · {product.underlying.id}</span></div>
       <div><small>Native product ID</small><b>{product.native_product_id}</b><span>{product.instrument_form} · {product.unit_description}</span></div>
       <div><small>Representation</small><b>{product.representation_type.replaceAll("_", " ")}</b><span>Not a legal or backing verification</span></div>
@@ -279,7 +280,7 @@ function FragmentRow({product,expanded,onToggle}:{product:TokenizedProductCatalo
   const verified = product.deployments.filter(deployment=>deployment.is_verified);
   return <>
     <tr className={styles.productRow}>
-      <td className={styles.identityCell}><button type="button" className={styles.expand} aria-expanded={expanded} aria-label={`${expanded?"Collapse":"Expand"} ${product.display_name} details`} onClick={onToggle}>{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}</button><span><b>{product.underlying.display_name}</b><small><Link href={`/tokenized-rwa-screener/${product.id}`} style={{color:"inherit",textDecoration:"underline",textDecorationColor:"#cbd5e1"}}>{product.display_name}</Link>{product.symbol? ` · ${product.symbol}`:""} · {product.issuer.legal_name}</small><code>{product.id}</code></span></td>
+      <td className={styles.identityCell}><button type="button" className={styles.expand} aria-expanded={expanded} aria-label={`${expanded?"Collapse":"Expand"} ${product.display_name} details`} onClick={onToggle}>{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}</button><span><b>{product.underlying.display_name}</b><small><Link href={`/tokenized-rwa-screener/${product.id}`} style={{color:"inherit",textDecoration:"underline",textDecorationColor:"#cbd5e1"}}>{product.display_name}</Link>{product.symbol? ` · ${product.symbol}`:""} · {issuerLabel(product.issuer)}</small><code>{product.id}</code></span></td>
       <td><span className={styles.assetClass}>{product.underlying.asset_type.replaceAll("_", " ")}</span></td>
       <td><div className={styles.networkChips}>{verified.length?verified.map(deployment=><span key={deployment.id}>{deployment.network.display_name}</span>):<small>No verified deployment</small>}</div>{product.unverified_deployment_count>0&&<small className={styles.pendingCount}>{product.unverified_deployment_count} pending</small>}</td>
       <td><MetricUnavailable label="Tokenized price" reason="No validated issuer-product price is connected. The CoinGecko underlying aggregate is shown once in the market table above, not as this product's price." /></td>

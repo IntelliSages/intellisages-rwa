@@ -8,6 +8,22 @@ from app.database import get_db
 
 router = APIRouter(prefix="/api/v1/catalogue", tags=["read-only catalogues"])
 
+# Sort and facet label. An issuer with no evidenced legal name is shown by the
+# provider's listing name with an explicit "issuer unknown" suffix, never as a legal name.
+issuer_label_expr = func.coalesce(
+    models.Issuer.legal_name,
+    func.coalesce(models.Issuer.provider_label, "Unknown") + " (issuer unknown)",
+)
+
+
+def _issuer_read(issuer: models.Issuer) -> schemas.CatalogueIssuerRead:
+    return schemas.CatalogueIssuerRead(
+        id=issuer.id,
+        legal_name=issuer.legal_name,
+        legal_name_status=issuer.legal_name_status,
+        provider_label=issuer.provider_label,
+    )
+
 
 @router.get(
     "/tokenized-products",
@@ -58,6 +74,7 @@ def list_tokenized_products(
                 models.IssuerProduct.native_product_id.ilike(pattern),
                 models.IssuerProduct.canonical_key.ilike(pattern),
                 models.Issuer.legal_name.ilike(pattern),
+                models.Issuer.provider_label.ilike(pattern),
                 models.UnderlyingAsset.display_name.ilike(pattern),
                 models.UnderlyingAsset.canonical_key.ilike(pattern),
             )
@@ -74,7 +91,7 @@ def list_tokenized_products(
 
     sort_column = {
         "underlying": models.UnderlyingAsset.display_name,
-        "issuer": models.Issuer.legal_name,
+        "issuer": issuer_label_expr,
         "product": models.IssuerProduct.display_name,
     }[sort]
     sort_expression = sort_column.asc() if direction == "asc" else sort_column.desc()
@@ -124,9 +141,7 @@ def list_tokenized_products(
                 instrument_form=product.instrument_form,
                 unit_description=product.unit_description,
                 representation_type=product.representation_type,
-                issuer=schemas.CatalogueIssuerRead(
-                    id=issuer.id, legal_name=issuer.legal_name
-                ),
+                issuer=_issuer_read(issuer),
                 underlying=schemas.CatalogueUnderlyingRead(
                     id=underlying.id,
                     display_name=underlying.display_name,
@@ -153,11 +168,11 @@ def list_tokenized_products(
         .subquery()
     )
     issuer_facets = db.execute(
-        select(models.Issuer.id, models.Issuer.legal_name)
+        select(models.Issuer.id, issuer_label_expr)
         .join(models.IssuerProduct, models.IssuerProduct.issuer_id == models.Issuer.id)
         .join(eligible_products, eligible_products.c.id == models.IssuerProduct.id)
         .distinct()
-        .order_by(models.Issuer.legal_name, models.Issuer.id)
+        .order_by(issuer_label_expr, models.Issuer.id)
     ).all()
     network_facets = db.execute(
         select(models.Network.id, models.Network.display_name)
@@ -274,7 +289,7 @@ def get_tokenized_product(
         instrument_form=product.instrument_form,
         unit_description=product.unit_description,
         representation_type=product.representation_type,
-        issuer=schemas.CatalogueIssuerRead(id=issuer.id, legal_name=issuer.legal_name),
+        issuer=_issuer_read(issuer),
         underlying=schemas.CatalogueUnderlyingRead(
             id=underlying.id,
             display_name=underlying.display_name,
