@@ -50,3 +50,7 @@ backend/products-decisions-ready.json
 backend/*-queue.json
 backend/*-ready.json
 backend/issuer-remaining*.json
+
+
+.agents/*
+skills-lock.json
